@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gastro web</title>
+<meta name="claude:search" content="A browser version of a research prototype that reads a consumer DNA raw-data file and a gut microbiome species table, and scores them for four conditions entirely on the device. It shows genetic percentiles with uncertainty bands and microbiome model rankings beside honest accuracy numbers. Plain white and black layout with one blue accent, thin strip charts, and a demo mode with synthetic and public example data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0f);--ink:light-dark(#111113,#ececee);--mute:light-dark(#6b6b72,#9a9aa2);--line:light-dark(#e4e4e8,#26262a);--soft:light-dark(#f4f4f6,#17171a);--acc:light-dark(#2547d0,#8fa3ff);--accsoft:light-dark(rgba(37,71,208,.14),rgba(143,163,255,.2))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin-inline:auto}
+header.band{padding-block:18px;border-bottom:1px solid var(--line)}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:baseline;justify-content:space-between}
+.mark{font-weight:800;font-stretch:112%;font-size:22px;letter-spacing:-.01em}
+nav{display:flex;flex-wrap:wrap;gap:4px 20px}
+nav a{color:var(--mute);text-decoration:none;font-size:15px;padding:10px 0}
+nav a:hover{color:var(--ink)}
+h1{font-weight:800;font-stretch:112%;font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 16px;max-width:17em}
+h2{font-weight:750;font-stretch:108%;font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.01em;margin:0 0 8px}
+h3{font-size:17px;margin:0;font-weight:700}
+p{margin:0 0 12px;max-width:68ch}
+.lede{font-size:18px;color:var(--mute);max-width:60ch}
+.note{font-size:14px;color:var(--mute)}
+.privacy{display:flex;gap:12px;align-items:flex-start;border-top:2px solid var(--ink);padding-top:14px;margin-top:22px;max-width:64ch}
+.privacy svg{flex:none;margin-top:3px}
+.privacy b{display:block}
+button,.btn{font:inherit;font-size:16px;min-height:44px;padding:10px 18px;border-radius:6px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;font-weight:600}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button.ghost:hover{border-color:var(--ink)}
+button:focus-visible,select:focus-visible,label.drop:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+select{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px 56px;align-items:start}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.snap{border-top:2px solid var(--ink);padding-top:12px}
+.snap .sr{display:grid;grid-template-columns:minmax(0,1fr) 3.4em;gap:2px 14px;align-items:end;padding:12px 0;border-bottom:1px solid var(--line)}
+.snap .sr h3{font-size:16px}
+.snap .sr .p{font-weight:800;font-stretch:112%;font-size:28px;line-height:1;text-align:right;font-variant-numeric:tabular-nums}
+.snap .sr .strip{grid-column:1/-1;margin:4px 0 0}
+.snap .sub{font-size:13px;color:var(--mute);grid-column:1/-1}
+.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px;margin-top:30px}
+.panel{border-top:1px solid var(--ink);padding-top:16px}
+.panel h3{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-bottom:10px}
+.tag{font-size:13px;font-weight:600;padding:2px 8px;border-radius:4px;background:var(--soft);color:var(--mute);white-space:nowrap}
+.tag.demo{background:var(--accsoft);color:var(--acc)}
+label.drop{display:block;border:1px dashed var(--line);border-radius:8px;padding:16px;cursor:pointer;margin:10px 0}
+label.drop:hover{border-color:var(--ink)}
+label.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.status{font-size:14px;color:var(--mute);min-height:1.5em;margin-top:8px}
+.status b{color:var(--ink);font-weight:600}
+.prog{height:3px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+@media (prefers-reduced-motion:reduce){.prog i{transition:none}}
+.results{display:grid;gap:0;margin-top:8px}
+.dz{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) minmax(0,1.6fr);gap:20px 36px;padding:26px 0;border-top:1px solid var(--line)}
+.dz:first-child{border-top:2px solid var(--ink)}
+@media(max-width:860px){.dz{grid-template-columns:minmax(0,1fr)}}
+.dz .name h3{font-size:20px;font-weight:750;font-stretch:108%}
+.dz .name .note{margin-top:4px}
+.k{font-size:13px;color:var(--mute);margin-bottom:6px}
+.big{font-weight:800;font-stretch:112%;font-size:clamp(34px,4vw,46px);line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.big small{font-size:16px;font-weight:600;letter-spacing:0;margin-left:2px}
+.range{font-size:15px;margin:6px 0 10px;font-variant-numeric:tabular-nums}
+.strip{position:relative;height:30px;margin:6px 0 2px}
+.strip .tr{position:absolute;left:0;right:0;top:14px;height:2px;background:var(--line)}
+.strip .bd{position:absolute;top:8px;height:14px;background:var(--accsoft);border-radius:2px}
+.strip .mk{position:absolute;top:3px;width:3px;height:24px;margin-left:-1px;background:var(--acc);border-radius:1px}
+.strip .mid{position:absolute;left:50%;top:10px;width:1px;height:10px;background:var(--mute);opacity:.6}
+.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.empty{color:var(--mute);font-size:15px;padding:8px 0}
+.flag{font-size:14px;color:var(--mute);margin-top:8px}
+.flag b{color:var(--ink)}
+.acc{display:grid;gap:22px;margin-top:22px}
+.accrow{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:8px 24px;align-items:center}
+@media(max-width:600px){.accrow{grid-template-columns:minmax(0,1fr)}}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:14px}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,110px) minmax(0,1fr) 3.2em}}
+.bar .t{position:relative;height:12px;background:var(--soft);border-radius:2px}
+.bar .f{position:absolute;left:0;top:0;bottom:0;background:var(--ink);border-radius:2px}
+.bar .f.a{background:var(--acc)}
+.bar .ci{position:absolute;top:5px;height:2px;background:var(--mute)}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.scale{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 3.2em;gap:10px;font-size:13px;color:var(--mute)}
+@media(max-width:600px){.scale{grid-template-columns:minmax(0,110px) minmax(0,1fr) 3.2em}}
+.scale div:nth-child(2){display:flex;justify-content:space-between}
+.cav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:24px 36px;margin-top:20px}
+.cav div{border-top:1px solid var(--line);padding-top:12px}
+.cav p{font-size:15px;color:var(--mute);margin:6px 0 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+.scroll{overflow-x:auto}
+details{border-top:1px solid var(--line);padding:14px 0}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+details p,details li{font-size:15px;color:var(--mute)}
+code{font-size:14px;overflow-wrap:anywhere}
+footer.band{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chips button{font-size:14px;font-weight:500;min-height:40px;padding:6px 12px}
+.chips button[aria-pressed=true]{border-color:var(--acc);color:var(--acc);background:var(--accsoft)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="mark">Gastro</div>
+  <nav><a href="#try">Try it</a><a href="#results">Results</a><a href="#accuracy">How accurate</a><a href="#method">Method</a></nav>
+</div></header>
+
+<section class="band" id="try"><div class="wrap">
+ <div class="hero"><div>
+  <h1>Your genome and gut microbiome, scored in this browser tab.</h1>
+  <p class="lede">A research prototype for four conditions: inflammatory bowel disease, colorectal cancer, type 2 diabetes and obesity. It combines published genetic scores with microbiome models trained on open stool data, and shows how much each number can be trusted.</p>
+  <div class="row" style="margin-top:20px">
+    <button id="demoBtn" type="button">Run the demo</button>
+    <a class="note" href="#method" style="color:var(--mute)">What is real and what is demo</a>
+  </div>
+  <div class="privacy">
+    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="8.5" width="13" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.5 8.5V6a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+    <div><b>Your DNA file never leaves this device.</b><span class="note">It is read and scored by JavaScript in this tab. Nothing you choose is uploaded, stored or sent anywhere; the page only downloads the published score weights and models. Close the tab and the genotypes are gone.</span></div>
+  </div>
+ </div>
+ <aside class="snap" aria-live="polite">
+  <div class="k" id="snapK">Genetic percentile, with its likely range</div>
+  <div id="snap"><p class="note">Loading the demo…</p></div>
+  <p class="note" id="snapNote" style="margin-top:10px"></p>
+ </aside></div>
+
+  <div class="inputs">
+    <div class="panel">
+      <h3>Genome <span class="tag" id="gTag">No file</span></h3>
+      <p class="note">A raw data download from 23andMe or AncestryDNA (.txt, .zip or .gz), on genome build 37.</p>
+      <label class="drop" id="gDrop">Choose a DNA file, or drop it here
+        <input type="file" id="gFile" accept=".txt,.csv,.tsv,.zip,.gz,text/plain">
+      </label>
+      <div class="row">
+        <button class="ghost" id="gDemo" type="button">Use the synthetic demo genome</button>
+        <label class="note" for="anc">Ancestry</label>
+        <select id="anc">
+          <option value="EUR">European</option><option value="AFR">African</option><option value="AMR">Admixed American</option><option value="EAS">East Asian</option><option value="SAS">South Asian</option>
+        </select>
+      </div>
+      <div class="status" id="gStatus"></div>
+      <div class="prog" hidden id="gProgW"><i id="gProg"></i></div>
+    </div>
+    <div class="panel">
+      <h3>Gut microbiome <span class="tag" id="mTag">No sample</span></h3>
+      <p class="note">A species table: <code>species,relative_abundance</code> as CSV or TSV, or MetaPhlAn output.</p>
+      <label class="drop" id="mDrop">Choose a species table, or drop it here
+        <input type="file" id="mFile" accept=".csv,.tsv,.txt,text/plain">
+      </label>
+      <div class="note">Or a public example from the training studies:</div>
+      <div class="chips" id="exChips"></div>
+      <div class="status" id="mStatus"></div>
+      <div class="prog" hidden id="mProgW"><i id="mProg"></i></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="results" style="background:var(--soft)"><div class="wrap">
+  <h2>Results</h2>
+  <p class="note" id="resNote">Load a genome, a microbiome sample, or run the demo.</p>
+  <div class="results" id="res"></div>
+</div></section>
+
+<section class="band" id="accuracy"><div class="wrap">
+  <h2>Outside IBD and colorectal cancer, the microbiome signal is weak.</h2>
+  <p class="note">AUROC from 0.5 (a coin toss) to 1.0. Microbiome: tested on a study the model never saw, with the range across studies. Genetics: each score's own effect from its published odds ratio, without age and sex.</p>
+  <div class="acc" id="acc"></div>
+  <div class="cav">
+    <div><h3>Detection, not prediction</h3><p>The microbiome models learned from people who already had the condition, many on treatment. They tell existing disease from no disease; nobody has shown they predict who will get it.</p></div>
+    <div><h3>Genome and microbiome come from different people</h3><p>No open dataset has DNA and stool for the same people. The two sides were built separately, and the combined numbers use a simulated genetic score: a best case.</p></div>
+    <div><h3>AUROC ranks, it is not your chance</h3><p>0.75 means: given one person with the condition and one without, the model ranks the first higher 75% of the time. It is not a 75% probability of anything.</p></div>
+    <div><h3>Not a diagnosis or medical advice</h3><p>A research prototype. With symptoms or a family history, talk to a doctor; colonoscopy, faecal tests and HbA1c are what count.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="method" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>What is real, and what is demo</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Part</th><th>Status</th><th>Detail</th></tr></thead>
+    <tbody id="realTbl"></tbody>
+  </table></div>
+  <details><summary>How the genetic score is computed</summary>
+    <p>Each published score (PGS Catalog, GRCh37 harmonised) sums weight × number of effect alleles. A variant the file does not measure counts as the average for the chosen 1000 Genomes ancestry, so the estimate can be compared with full-score reference percentiles from 2,490 unrelated 1000 Genomes people. Fewer measured variants pull the estimate toward the middle; the band shows the typical error for that coverage, from the pipeline's own coverage test.</p>
+    <p>To keep the download small, the page ships only variants that consumer chips measure: every score variant on the 23andMe v5 chip, plus the variants carrying 99.5% of the score's variance among those on the older 23andMe v3 chip. For a v5 file this gives exactly the same raw score as the Gastro iOS app (checked to 1e-12). For a v3 file the difference in a test was about 0.04 standard deviations, one or two percentile points. AncestryDNA positions were not available to subset against, so an AncestryDNA file is scored on the positions it shares with these chips.</p>
+  </details>
+  <details><summary>How the microbiome models run</summary>
+    <p>Each is a 500-tree random forest fitted with the pipeline's code, converted to Core ML for the iOS app, and exported again here as plain arrays evaluated in JavaScript. On the four example samples the browser and the original models agree to 4e-10. Results are reported as a ranking against the training controls' out-of-fold scores, because the raw outputs are not calibrated to how common each condition is.</p>
+    <p>The IBD model uses GTDB species names (Kraken2); the other three use MetaPhlAn 3 names. A result is hidden when under 80% of the sample's abundance is in species the model knows by name.</p>
+  </details>
+  <details><summary>Sources</summary>
+    <ul>
+      <li>Genetic scores: PGS004254 (Crohn's disease, Middha et al. 2024), PGS003433 (colorectal cancer), PGS000014 (type 2 diabetes, Khera et al. 2018), PGS005331 (obesity), from the PGS Catalog.</li>
+      <li>Reference percentiles and allele frequencies: 1000 Genomes phase 3.</li>
+      <li>Microbiome: Franzosa 2019 (PRISM, NLIBD), iHMP IBDMDB, Mars 2020; curatedMetagenomicData studies listed per model below the results.</li>
+      <li>Chip positions: 23andMe v3 (extract23 reference list) and v5 (a public 64-file core manifest).</li>
+    </ul>
+  </details>
+</div></section>
+
+<footer class="band"><div class="wrap">Gastro research prototype. Not a medical device, not a diagnosis, not medical advice.</div></footer>
+
+<script src="core.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const G = window.GastroCore;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const DIS = [
+  { id:'ibd', name:'Inflammatory bowel disease', pgs:'PGS004254', pgsTrait:"Crohn's disease score", pgsAuc:0.71,
+    mic:{ v:0.90, lo:0.81, hi:0.97, test:'Held-out Dutch study, IBD vs general-population controls' }, comb:[0.83,0.86],
+    caveat:"The genetic score is for Crohn's; the microbiome model covers Crohn's and ulcerative colitis. Only 46 truly healthy controls." },
+  { id:'crc', name:'Colorectal cancer', pgs:'PGS003433', pgsTrait:'Colorectal cancer score', pgsAuc:0.62,
+    mic:{ v:0.75, lo:0.47, hi:0.85, test:'Leave one study out, 10 studies (mean, range)' }, comb:[0.75,0.77],
+    caveat:'The most consistent microbiome signal across countries, though one study fell to chance.' },
+  { id:'t2d', name:'Type 2 diabetes', pgs:'PGS000014', pgsTrait:'Type 2 diabetes score', pgsAuc:0.65,
+    mic:{ v:0.61, lo:0.55, hi:0.67, test:'Leave one study out, 4 studies (mean, range)' }, comb:[0.75,0.78], rough:true,
+    caveat:'Least reliable of the four. Chips measure about 1% of this score, it carries an unexplained calibration offset (band widened by 8 points), and much of the microbiome signal is metformin and study differences.' },
+  { id:'obesity', name:'Obesity', pgs:'PGS005331', pgsTrait:'Obesity score', pgsAuc:0.74,
+    mic:{ v:0.64, lo:0.54, hi:0.73, test:'Leave one study out, 8 studies (mean, range)' }, comb:[0.72,0.81],
+    caveat:'BMI 30 or more vs 18.5 to 25. Genetics is stronger than the microbiome here.' },
+];
+// 1000 Genomes within-ancestry reference: n, mean, sd, p1 p5 p10 p20 p50 p80 p90 p95 p99
+// (ibd-risk results/**/reference_<PGS>_percentiles.csv, as in the iOS app's ReferencePanel.swift)
+const REF = {
+ PGS004254:{AFR:[652,2.94445,1.02252,0.55239,1.36659,1.63848,2.10149,2.92128,3.84061,4.24878,4.60096,5.42541],AMR:[347,1.74307,1.22436,-1.1445,-0.17118,0.29674,0.7224,1.77297,2.73733,3.31521,3.7503,4.66086],EAS:[504,2.69707,1.04527,0.45589,0.99274,1.36952,1.75725,2.68926,3.61825,4.11535,4.37954,5.11887],EUR:[503,0.73761,1.2006,-1.99567,-1.15415,-0.72281,-0.2657,0.7307,1.77076,2.31745,2.71364,3.64245],SAS:[484,1.8007,1.16184,-0.86338,-0.04844,0.37154,0.85094,1.73115,2.78297,3.35861,3.7619,4.39811]},
+ PGS003433:{AFR:[652,-0.5356,0.3627,-1.3382,-1.1331,-0.973,-0.8451,-0.5431,-0.2312,-0.0626,0.064,0.2986],AMR:[347,-0.2968,0.4434,-1.2362,-1.0426,-0.8658,-0.6636,-0.308,0.0595,0.288,0.4738,0.6743],EAS:[504,-0.1171,0.4088,-0.9419,-0.7553,-0.6336,-0.4699,-0.1268,0.2106,0.4025,0.5803,0.9737],EUR:[503,-0.2782,0.5042,-1.3586,-1.0889,-0.9633,-0.7377,-0.2424,0.118,0.3282,0.5365,0.9297],SAS:[484,-0.3123,0.431,-1.2407,-0.9449,-0.8478,-0.7163,-0.3088,0.0433,0.2379,0.4143,0.6952]},
+ PGS000014:{AFR:[652,55.8272,0.0948,55.5508,55.6679,55.7084,55.7572,55.8352,55.8997,55.9378,55.9721,56.0173],AMR:[347,55.4932,0.1385,55.1671,55.256,55.3274,55.3716,55.4937,55.6144,55.6758,55.7193,55.7868],EAS:[504,55.7716,0.0897,55.5338,55.627,55.6588,55.7014,55.7736,55.8405,55.8759,55.9211,55.9854],EUR:[503,55.2592,0.1213,54.9905,55.0496,55.0966,55.1558,55.2673,55.3575,55.4091,55.4502,55.5674],SAS:[484,55.5355,0.1116,55.2667,55.3653,55.3954,55.4476,55.535,55.6362,55.6787,55.7113,55.7832]},
+ PGS005331:{AFR:[652,0.1596,0.0827,-0.1379,0.0144,0.0647,0.1137,0.1703,0.2204,0.2438,0.2635,0.3149],AMR:[347,-0.5248,0.1089,-0.7593,-0.6905,-0.6576,-0.6209,-0.5276,-0.4358,-0.3944,-0.3606,-0.2533],EAS:[504,-0.5802,0.058,-0.7156,-0.674,-0.6504,-0.6266,-0.583,-0.5322,-0.506,-0.4826,-0.443],EUR:[503,-0.7204,0.0668,-0.874,-0.8334,-0.8053,-0.7747,-0.7205,-0.6615,-0.6329,-0.608,-0.5673],SAS:[484,-0.5829,0.0649,-0.7368,-0.6877,-0.6655,-0.6378,-0.5833,-0.524,-0.4988,-0.4788,-0.4448]},
+};
+const KNOWN_MIN = 0.8;
+
+const state = { genome:null, gSource:null, gScores:null, sample:null, mSource:null, mResults:null };
+const cache = new Map();
+let models = null, examples = null, meta = null;
+
+// ---- loading with real progress ----
+async function fetchBytes(url, onBytes) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('Could not load ' + url + ' (' + r.status + ')');
+  const reader = r.body.getReader(); const parts = []; let n = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); n += value.length; onBytes && onBytes(value.length); }
+  const out = new Uint8Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
+function b64bytes(u8) {
+  const bin = atob(new TextDecoder().decode(u8).trim());
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function gunzip(u8) {
+  const s = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return await new Response(s).arrayBuffer();
+}
+async function loadBin(name, onBytes) {
+  if (cache.has(name)) return cache.get(name);
+  const p = fetchBytes('data/' + name.replace(/\.bin$/, '.b64.txt'), onBytes).then(b64bytes).then(gunzip);
+  cache.set(name, p);
+  try { return await p; } catch (e) { cache.delete(name); throw e; }
+}
+async function loadJSON(name) {
+  if (cache.has(name)) return cache.get(name);
+  const p = fetch('data/' + name).then(r => { if (!r.ok) throw new Error('Could not load ' + name); return r.json(); });
+  cache.set(name, p); return p;
+}
+function progress(which, frac) {
+  $(which + 'ProgW').hidden = frac >= 1;
+  $(which + 'Prog').style.width = Math.round(frac * 100) + '%';
+}
+const MB = b => (b / 1e6).toFixed(1) + ' MB';
+
+// Approximate compressed sizes, for the progress bar (bytes).
+const SIZE = { core:{PGS004254:946890,PGS003433:1341307,PGS000014:1103629,PGS005331:3241214},
+  freq:{PGS004254:234133,PGS003433:340010,PGS000014:284160,PGS005331:868933},
+  rest:{PGS004254:655799,PGS003433:440783,PGS000014:17836,PGS005331:276873},
+  forest:{ibd:118456,crc:656978,t2d:823260,obesity:1176487} };
+
+// ---- genome ----
+async function scoreGenome() {
+  if (!state.genome) return;
+  const pop = $('anc').value;
+  meta = meta || await loadJSON('pgs_meta.json');
+  const need = [];
+  for (const d of DIS) { need.push([d.pgs + '.core.bin', SIZE.core[d.pgs]], [d.pgs + '.' + pop + '.bin', SIZE.freq[d.pgs]], [d.pgs + '.rest.bin', SIZE.rest[d.pgs]]); }
+  const total = need.reduce((s, x) => s + x[1], 0); let got = 0;
+  const fresh = need.filter(([n]) => !cache.has(n));
+  if (fresh.length) $('gStatus').innerHTML = 'Downloading score weights (about ' + MB(total) + ', once). Your file stays here.';
+  const tick = b => { got += b * 0.75; progress('g', Math.min(0.99, got / total)); };
+  const bufs = await Promise.all(need.map(([n]) => loadBin(n, tick)));
+  progress('g', 1);
+  $('gStatus').textContent = 'Scoring on this device…';
+  await new Promise(r => setTimeout(r, 30));
+  const out = {};
+  DIS.forEach((d, i) => {
+    const core = bufs[i * 3]._core || (bufs[i * 3]._core = G.unpackCore(bufs[i * 3]));
+    const freq = new Uint16Array(bufs[i * 3 + 1]);
+    const rest = bufs[i * 3 + 2]._rest || (bufs[i * 3 + 2]._rest = G.unpackRest(bufs[i * 3 + 2]));
+    const r = G.scorePGS(core, freq, meta[d.pgs], pop, state.genome.calls, rest);
+    const row = REF[d.pgs][pop];
+    const pct = G.percentile(r.raw, row);
+    const err = G.typicalError(r.coverage) + (d.pgs === 'PGS000014' ? 8 : 0);
+    out[d.id] = { ...r, pct, lo: Math.max(0, pct - err), hi: Math.min(100, pct + err), pop, refN: row[0], nPublished: meta[d.pgs].nPublished };
+  });
+  state.gScores = out;
+  const g = state.genome;
+  $('gStatus').innerHTML = '<b>' + esc(g.snpCount.toLocaleString()) + '</b> genotypes read (' + esc(g.format) + (g.build ? ', ' + esc(g.build) : '') + '). Scored in this tab.' +
+    (g.build && g.build !== 'GRCh37' ? ' <b>This file says ' + esc(g.build) + '; scores expect build 37, so results will be wrong.</b>' : '');
+  render();
+}
+
+async function readGenomeFile(file) {
+  $('gStatus').textContent = 'Reading ' + file.name + ' on this device…';
+  let text;
+  const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+  if (head[0] === 0x50 && head[1] === 0x4b) {
+    if (!window.JSZip) throw new Error('The zip reader did not load. Unzip the file and choose the .txt inside.');
+    const zip = await JSZip.loadAsync(file);
+    const entry = Object.values(zip.files).filter(f => !f.dir && /\.(txt|csv|tsv)$/i.test(f.name)).sort((a, b) => (b._data?.uncompressedSize || 0) - (a._data?.uncompressedSize || 0))[0];
+    if (!entry) throw new Error('No .txt file inside this zip.');
+    text = await entry.async('string');
+  } else if (head[0] === 0x1f && head[1] === 0x8b) {
+    text = new TextDecoder().decode(await gunzip(new Uint8Array(await file.arrayBuffer())));
+  } else text = await file.text();
+  return text;
+}
+
+async function useGenomeText(text, source) {
+  const g = G.parseGenome(text);
+  if (!g.calls.size) throw new Error('No genotype lines were found. Is this a 23andMe or AncestryDNA raw data file?');
+  state.genome = g; state.gSource = source;
+  const t = $('gTag'); t.textContent = source === 'demo' ? 'Synthetic demo' : 'Your file, on this device'; t.className = 'tag' + (source === 'demo' ? ' demo' : '');
+  await scoreGenome();
+}
+
+async function demoGenome() {
+  $('gStatus').textContent = 'Loading the synthetic demo genome (1.1 MB)…';
+  const buf = await loadBin('demo_genome.bin', b => {});
+  await useGenomeText(new TextDecoder().decode(buf), 'demo');
+}
+
+// ---- microbiome ----
+async function runMicrobiome() {
+  if (!state.sample) return;
+  models = models || await loadJSON('models.json');
+  const total = DIS.reduce((s, d) => s + SIZE.forest[d.id], 0); let got = 0;
+  if (DIS.some(d => !cache.has(d.id + '_forest.bin'))) $('mStatus').textContent = 'Downloading the four models (about ' + MB(total) + ', once)…';
+  const bufs = await Promise.all(DIS.map(d => loadBin(d.id + '_forest.bin', b => { got += b * 0.75; progress('m', Math.min(.99, got / total)); })));
+  progress('m', 1);
+  const out = {};
+  DIS.forEach((d, i) => {
+    const f = bufs[i]._f || (bufs[i]._f = G.unpackForest(bufs[i]));
+    const spec = models[d.id];
+    const known = G.knownShare(state.sample, spec);
+    const score = G.predictForest(f, G.featurize(state.sample, spec));
+    out[d.id] = { score, pct: G.quantilePct(score, spec.controlScoreQuantiles), known, taxonomy: spec.taxonomy, trainedOn: spec.trainedOn };
+  });
+  state.mResults = out;
+  const s = state.sample;
+  $('mStatus').innerHTML = '<b>' + s.length + '</b> species, Shannon diversity ' + G.shannon(s).toFixed(2) + '. Scored in this tab.';
+  render();
+}
+
+function useSample(rows, source, label) {
+  state.sample = rows; state.mSource = source;
+  const t = $('mTag'); t.textContent = source === 'example' ? 'Public example: ' + label : 'Your file, on this device'; t.className = 'tag' + (source === 'example' ? ' demo' : '');
+  return runMicrobiome();
+}
+
+async function renderChips() {
+  examples = examples || await loadJSON('examples.json');
+  $('exChips').innerHTML = examples.map(e => '<button type="button" class="ghost" data-ex="' + esc(e.id) + '" aria-pressed="false">' + esc(e.label) + '</button>').join('');
+}
+async function pickExample(id) {
+  examples = examples || await loadJSON('examples.json');
+  const e = examples.find(x => x.id === id); if (!e) return;
+  for (const b of document.querySelectorAll('[data-ex]')) b.setAttribute('aria-pressed', String(b.dataset.ex === id));
+  const tot = e.rows.reduce((s, r) => s + r[1], 0);
+  state.exNote = e;
+  await useSample(e.rows.map(r => ({ species: r[0], rel: r[1] / tot })).sort((a, b) => b.rel - a.rel), 'example', e.group);
+}
+
+// ---- render ----
+function strip(p, lo, hi) {
+  return '<div class="strip" role="img" aria-label="' + Math.round(p) + ' on a 0 to 100 scale' + (lo != null ? ', likely ' + Math.round(lo) + ' to ' + Math.round(hi) : '') + '"><div class="tr"></div><div class="mid"></div>' +
+    (lo != null ? '<div class="bd" style="left:' + lo + '%;width:' + (hi - lo) + '%"></div>' : '') +
+    '<div class="mk" style="left:' + p + '%"></div></div><div class="axis"><span>0</span><span>50</span><span>100</span></div>';
+}
+const ord = n => { n = Math.round(n); const s = ['th','st','nd','rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+const ANC = { EUR:'European', AFR:'African', AMR:'Admixed American', EAS:'East Asian', SAS:'South Asian' };
+
+function renderSnap() {
+  const g = state.gScores;
+  if (!g) return;
+  $('snap').innerHTML = DIS.map(d => { const r = g[d.id], m = state.mResults && state.mResults[d.id];
+    const mtxt = m && m.known >= KNOWN_MIN ? 'Microbiome: more condition-like than ' + Math.round(m.pct) + '% of controls' : 'Microbiome: no result for this sample';
+    return '<div class="sr"><h3>' + esc(d.name) + (d.rough ? ' <span class="tag">rough</span>' : '') + '</h3><div class="p">' + Math.round(r.pct) + '</div>' +
+      strip(r.pct, r.lo, r.hi).replace('<div class="axis"><span>0</span><span>50</span><span>100</span></div>', '') +
+      '<div class="sub">Likely ' + Math.round(r.lo) + ' to ' + Math.round(r.hi) + '. ' + mtxt + '.</div></div>'; }).join('');
+  $('snapNote').innerHTML = (state.gSource === 'demo' ? '<span class="tag demo">Demo</span> Synthetic genome, not a real person' : 'Your genome, scored in this tab') +
+    (state.mSource === 'example' ? '; public example stool sample.' : state.mResults ? '; your stool sample.' : '.') + ' <a href="#results" style="color:inherit">Full results</a>';
+}
+function render() {
+  renderSnap();
+  const any = state.gScores || state.mResults;
+  $('resNote').innerHTML = !any ? 'Load a genome, a microbiome sample, or run the demo.' :
+    [state.gSource === 'demo' ? 'Genome: <b>synthetic demo file</b>, random genotypes drawn from European allele frequencies. Not a real person.' : state.gScores ? 'Genome: your file, scored in this tab.' : '',
+     state.mSource === 'example' ? 'Microbiome: <b>public example</b>, ' + esc(state.exNote.study) + '. This person was in the training data, so the model has seen them before and the result is optimistic.' : state.mResults ? 'Microbiome: your sample, scored in this tab.' : ''].filter(Boolean).join(' ');
+  $('res').innerHTML = !any ? '' : DIS.map(d => {
+    const g = state.gScores && state.gScores[d.id], m = state.mResults && state.mResults[d.id];
+    let gHtml = '<div class="k">Genetic score, ' + esc(d.pgsTrait) + '</div>';
+    if (g) {
+      gHtml += '<div class="big">' + ord(g.pct).replace(/(\d+)(\D+)/, '$1<small>$2</small>') + '</div>' +
+        '<div class="range">percentile among ' + esc(ANC[g.pop]) + ' 1000 Genomes people, likely ' + Math.round(g.lo) + ' to ' + Math.round(g.hi) + (d.rough ? ' <b>(rough)</b>' : '') + '</div>' +
+        strip(g.pct, g.lo, g.hi) +
+        '<div class="flag">' + g.genotyped.toLocaleString() + ' of ' + g.nPublished.toLocaleString() + ' score variants measured (' + (g.coverage * 100).toFixed(g.coverage < .1 ? 1 : 0) + '%). The rest are filled with the ancestry average, which pulls toward 50.</div>';
+    } else gHtml += '<div class="empty">No genome loaded.</div>';
+    let mHtml = '<div class="k">Microbiome, compared with training controls</div>';
+    if (m && m.known < KNOWN_MIN) {
+      mHtml += '<div class="empty">Not shown. Only ' + Math.round(m.known * 100) + '% of this sample\'s abundance is in species the model knows by name. This model uses ' + esc(m.taxonomy) + ' names' + (d.id === 'ibd' ? '; try a Dutch IBD-cohort example' : '; try a French-cohort example') + '.</div>';
+    } else if (m) {
+      mHtml += '<div class="big">' + Math.round(m.pct) + '<small>%</small></div>' +
+        '<div class="range">of people without ' + (d.id === 'obesity' ? 'obesity' : 'the condition') + ' scored lower than this sample</div>' +
+        strip(m.pct, null, null) +
+        '<div class="flag">' + Math.round(m.known * 100) + '% of abundance in species the model knows. A ranking, not a probability.</div>';
+    } else mHtml += '<div class="empty">No microbiome sample loaded.</div>';
+    return '<article class="dz"><div class="name"><h3>' + esc(d.name) + '</h3><p class="note">' + esc(d.caveat) + '</p></div><div>' + gHtml + '</div><div>' + mHtml + '</div></article>';
+  }).join('');
+}
+
+function renderAccuracy() {
+  const x = v => ((v - 0.5) / 0.5 * 100).toFixed(1) + '%';
+  $('acc').innerHTML = '<div class="accrow"><div></div><div class="scale"><div></div><div><span>0.5</span><span>0.75</span><span>1.0</span></div><div></div></div></div>' + DIS.map(d =>
+    '<div class="accrow"><h3>' + esc(d.name) + '</h3><div class="bars">' +
+    '<div class="bar"><span>Microbiome, new study</span><div class="t"><div class="f a" style="width:' + x(d.mic.v) + '"></div><div class="ci" style="left:' + x(d.mic.lo) + ';width:calc(' + x(d.mic.hi) + ' - ' + x(d.mic.lo) + ')"></div></div><span class="v">' + d.mic.v.toFixed(2) + '</span></div>' +
+    '<div class="bar"><span>Genetic score alone</span><div class="t"><div class="f" style="width:' + x(d.pgsAuc) + '"></div></div><span class="v">' + d.pgsAuc.toFixed(2) + '</span></div>' +
+    '<div class="bar"><span>Both, best case*</span><div class="t"><div class="f" style="width:' + x(d.comb[1]) + ';opacity:.35"></div></div><span class="v">' + d.comb[1].toFixed(2) + '</span></div>' +
+    '<div class="note">' + esc(d.mic.test) + ', ' + d.mic.lo.toFixed(2) + ' to ' + d.mic.hi.toFixed(2) + '.</div></div></div>'
+  ).join('') + '<p class="note">* Pooled studies with a simulated genetic score at the published accuracy, assuming genes and microbes are independent. A ceiling, not a measurement. Pooled microbiome alone: IBD 0.83, colorectal cancer 0.75, type 2 diabetes 0.75, obesity 0.72.</p>';
+}
+
+function renderReal() {
+  const rows = [
+    ['Reading your DNA file', 'Real', 'Port of the pipeline\'s 23andMe / AncestryDNA reader. Runs in this tab; .zip and .gz are opened here too.'],
+    ['Genetic scores, all four', 'Real', 'Published PGS Catalog weights, subset to consumer-chip variants (see Method). Same raw score as the iOS app on a 23andMe v5 file.'],
+    ['Percentiles and bands', 'Real, with guesses', '1000 Genomes reference by ancestry. Band from the pipeline\'s coverage test; the ±25 below 5% coverage and ±3 at full coverage are guesses.'],
+    ['Microbiome models, all four', 'Real', 'Random forests from the pipeline, matching the app\'s Core ML models to 4e-10.'],
+    ['Accuracy numbers', 'Real', 'From the pipeline\'s held-out-study tests and published odds ratios.'],
+    ['Demo genome', 'Synthetic', '143,678 random genotypes at 23andMe v5 positions, drawn from European frequencies. Not a person.'],
+    ['Example microbiome samples', 'Real public data', 'Four people from open studies who were in the training data, so their results look better than a new person\'s would.'],
+    ['Combined genome + microbiome score', 'Not built', 'No open data has both for the same people; shown only as a simulated best case.'],
+  ];
+  $('realTbl').innerHTML = rows.map(r => '<tr><td>' + esc(r[0]) + '</td><td><b>' + esc(r[1]) + '</b></td><td>' + esc(r[2]) + '</td></tr>').join('');
+}
+
+function fail(which, e) { progress(which, 1); $(which + 'Status').innerHTML = '<b>' + esc(e.message || e) + '</b>'; }
+
+$('gFile').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; try { await useGenomeText(await readGenomeFile(f), 'file'); } catch (err) { fail('g', err); } e.target.value = ''; });
+$('mFile').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return;
+  try { const rows = G.parseSpecies(await f.text()); for (const b of document.querySelectorAll('[data-ex]')) b.setAttribute('aria-pressed', 'false'); await useSample(rows, 'file'); } catch (err) { fail('m', err); } e.target.value = ''; });
+for (const [id, input] of [['gDrop', 'gFile'], ['mDrop', 'mFile']]) {
+  const el = $(id);
+  el.addEventListener('dragover', e => { e.preventDefault(); el.style.borderColor = 'var(--acc)'; });
+  el.addEventListener('dragleave', () => { el.style.borderColor = ''; });
+  el.addEventListener('drop', e => { e.preventDefault(); el.style.borderColor = ''; const f = e.dataTransfer.files[0]; if (!f) return; const dt = new DataTransfer(); dt.items.add(f); $(input).files = dt.files; $(input).dispatchEvent(new Event('change')); });
+}
+$('gDemo').addEventListener('click', () => demoGenome().catch(e => fail('g', e)));
+$('anc').addEventListener('change', () => scoreGenome().catch(e => fail('g', e)));
+$('exChips').addEventListener('click', e => { const b = e.target.closest('[data-ex]'); if (b) pickExample(b.dataset.ex).catch(err => fail('m', err)); });
+$('demoBtn').addEventListener('click', async () => {
+  $('demoBtn').disabled = true;
+  await Promise.all([demoGenome().catch(e => fail('g', e)), pickExample('zeller-crc').catch(e => fail('m', e))]);
+  $('demoBtn').disabled = false;
+  if (booted) $('results').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  booted = true;
+});
+let booted = false;
+
+renderAccuracy(); renderReal(); render();
+renderChips().then(() => $('demoBtn').click(), () => {});
+}
+</script>
+</body>
+</html>
