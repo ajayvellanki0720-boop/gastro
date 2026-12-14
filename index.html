@@ -46,6 +46,15 @@ select{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border-radiu
 .snap .sr .p{font-weight:800;font-stretch:112%;font-size:28px;line-height:1;text-align:right;font-variant-numeric:tabular-nums}
 .snap .sr .strip{grid-column:1/-1;margin:4px 0 0}
 .snap .sub{font-size:13px;color:var(--mute);grid-column:1/-1}
+.flagtag{display:inline-block;margin:6px 0 2px;font-size:13px;font-weight:700;padding:3px 8px;border-radius:4px;background:var(--ink);color:var(--bg)}
+.accrow h3 .flagtag{display:block;width:max-content;max-width:100%;margin-top:4px}
+.ex{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px 56px;margin-top:22px;align-items:start}
+@media(max-width:860px){.ex{grid-template-columns:minmax(0,1fr)}}
+.exOut{border-top:2px solid var(--ink);padding-top:12px;position:sticky;top:16px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 5.5em;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.sl label{font-size:15px;font-style:italic}
+.sl output{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+.sl input{grid-column:1/-1;width:100%;accent-color:var(--acc);min-height:32px}
 .inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px;margin-top:30px}
 .panel{border-top:1px solid var(--ink);padding-top:16px}
 .panel h3{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-bottom:10px}
@@ -114,13 +123,13 @@ footer.band{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 <body>
 <header class="band"><div class="wrap">
   <div class="mark">Gastro</div>
-  <nav><a href="#try">Try it</a><a href="#results">Results</a><a href="#accuracy">How accurate</a><a href="#method">Method</a></nav>
+  <nav><a href="#try">Try it</a><a href="#results">Results</a><a href="#explore">Explore</a><a href="#accuracy">How accurate</a><a href="#method">Method</a></nav>
 </div></header>
 
 <section class="band" id="try"><div class="wrap">
  <div class="hero"><div>
   <h1>Your genome and gut microbiome, scored in this browser tab.</h1>
-  <p class="lede">A research prototype for four conditions: inflammatory bowel disease, colorectal cancer, type 2 diabetes and obesity. It combines published genetic scores with microbiome models trained on open stool data, and shows how much each number can be trusted.</p>
+  <p class="lede">A research prototype covering nine conditions. Four (inflammatory bowel disease, colorectal cancer, type 2 diabetes, obesity) are scored from both your genome and your gut microbiome. Five more are scored from the microbiome alone, with weaker evidence and clear warnings. Every number comes with how far it can be trusted.</p>
   <div class="row" style="margin-top:20px">
     <button id="demoBtn" type="button">Run the demo</button>
     <a class="note" href="#method" style="color:var(--mute)">What is real and what is demo</a>
@@ -168,9 +177,34 @@ footer.band{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 </div></section>
 
 <section class="band" id="results" style="background:var(--soft)"><div class="wrap">
-  <h2>Results</h2>
+  <h2>Results: four conditions, genome and microbiome</h2>
   <p class="note" id="resNote">Load a genome, a microbiome sample, or run the demo.</p>
   <div class="results" id="res"></div>
+</div></section>
+
+<section class="band" id="research" style="background:var(--soft);padding-top:0"><div class="wrap">
+  <h2>Five more conditions, research only</h2>
+  <p class="note">The pipeline also tested coronary heart disease, hypertension, schizophrenia, liver cirrhosis and colorectal polyps. Their microbiome models run here on the same sample, but the evidence is much weaker, and their genetic scores are not computed in the browser. Read the flag before the number.</p>
+  <div class="results" id="res2"></div>
+</div></section>
+
+<section class="band" id="explore"><div class="wrap">
+  <h2>Explore a model</h2>
+  <p class="note">Move a slider to change how much of one species the sample contains, and the real model re-scores it at once. The species are the ones each forest relies on most (weighted by how often and how early its trees split on them). The other species are rescaled so the total stays 100%. This shows how the model reacts. It is not advice, and it does not mean changing these bacteria would change anyone's health.</p>
+  <div class="ex">
+    <div>
+      <div class="row"><label class="note" for="exD">Model</label><select id="exD"></select><button class="ghost" id="exReset" type="button">Reset</button></div>
+      <p class="note" id="exBase" style="margin-top:8px"></p>
+      <div id="exSliders"></div>
+    </div>
+    <div class="exOut" aria-live="polite">
+      <div class="k">Training controls who scored lower</div>
+      <div class="big" id="exPct">–</div>
+      <div class="range" id="exDelta"></div>
+      <div id="exStrip"></div>
+      <p class="flag" id="exFlag"></p>
+    </div>
+  </div>
 </div></section>
 
 <section class="band" id="accuracy"><div class="wrap">
@@ -197,7 +231,7 @@ footer.band{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
   </details>
   <details><summary>How the microbiome models run</summary>
     <p>Each is a 500-tree random forest fitted with the pipeline's code, converted to Core ML for the iOS app, and exported again here as plain arrays evaluated in JavaScript. On the four example samples the browser and the original models agree to 4e-10. Results are reported as a ranking against the training controls' out-of-fold scores, because the raw outputs are not calibrated to how common each condition is.</p>
-    <p>The IBD model uses GTDB species names (Kraken2); the other three use MetaPhlAn 3 names. A result is hidden when under 80% of the sample's abundance is in species the model knows by name.</p>
+    <p>The IBD model uses GTDB species names (Kraken2); the other eight use MetaPhlAn 3 names. A result is hidden when under 80% of the sample's abundance is in species the model knows by name.</p>
   </details>
   <details><summary>Sources</summary>
     <ul>
@@ -235,6 +269,26 @@ const DIS = [
 ];
 // 1000 Genomes within-ancestry reference: n, mean, sd, p1 p5 p10 p20 p50 p80 p90 p95 p99
 // (ibd-risk results/**/reference_<PGS>_percentiles.csv, as in the iOS app's ReferencePanel.swift)
+// Five conditions where only the microbiome model runs here (results/DISEASES.md, 2026-12-13).
+const RES = [
+  { id:'cad', name:'Coronary heart disease', data:'2 studies (China, Denmark, France), 1,023 people', cv:0.73, held:{ v:0.64, lo:0.60, hi:0.69 },
+    flag:'Pooled result inflated by study differences', pgs:'PGS000018, about 0.65 on its own',
+    caveat:'Patients take statins and aspirin, which change gut bacteria. Many top species are mouth bacteria.' },
+  { id:'hypertension', name:'Hypertension', data:'1 study (China), 195 people, only 41 controls', cv:0.60,
+    flag:'Single study: no independent test possible', pgs:'PGS000958, published 0.75 includes age and sex; the score alone is weaker',
+    caveat:'Barely better than a coin toss even within its own study.' },
+  { id:'schizophrenia', name:'Schizophrenia', data:'1 study (China), 170 people', cv:0.79,
+    flag:'Single study: no independent test possible', pgs:'PGS000134, published 0.60 includes age and sex',
+    caveat:'Patients were on antipsychotics, which change gut bacteria; the model may be detecting the drugs.' },
+  { id:'cirrhosis', name:'Liver cirrhosis', data:'1 study (China), 233 people', cv:0.94,
+    flag:'Suspiciously strong, single study', pgs:'PGS004621, about 0.60 on its own',
+    caveat:'Likely late-stage liver failure with mouth bacteria spreading into the gut. Not evidence it would spot early liver disease.' },
+  { id:'adenoma', name:'Colorectal adenoma (polyps)', data:'4 studies, 579 people', cv:0.63, held:{ v:0.53, lo:0.43, hi:0.62 },
+    flag:'No real signal', pgs:'Colorectal cancer score used as a stand-in',
+    caveat:'Held-out accuracy is a coin toss. Shown so the gap is visible, not because it works.' },
+];
+const ALLM = [...['ibd','crc','t2d','obesity'], ...RES.map(r => r.id)];
+function DIS_NAMES() { return [['ibd','Inflammatory bowel disease'],['crc','Colorectal cancer'],['t2d','Type 2 diabetes'],['obesity','Obesity'], ...RES.map(r => [r.id, r.name])]; }
 const REF = {
  PGS004254:{AFR:[652,2.94445,1.02252,0.55239,1.36659,1.63848,2.10149,2.92128,3.84061,4.24878,4.60096,5.42541],AMR:[347,1.74307,1.22436,-1.1445,-0.17118,0.29674,0.7224,1.77297,2.73733,3.31521,3.7503,4.66086],EAS:[504,2.69707,1.04527,0.45589,0.99274,1.36952,1.75725,2.68926,3.61825,4.11535,4.37954,5.11887],EUR:[503,0.73761,1.2006,-1.99567,-1.15415,-0.72281,-0.2657,0.7307,1.77076,2.31745,2.71364,3.64245],SAS:[484,1.8007,1.16184,-0.86338,-0.04844,0.37154,0.85094,1.73115,2.78297,3.35861,3.7619,4.39811]},
  PGS003433:{AFR:[652,-0.5356,0.3627,-1.3382,-1.1331,-0.973,-0.8451,-0.5431,-0.2312,-0.0626,0.064,0.2986],AMR:[347,-0.2968,0.4434,-1.2362,-1.0426,-0.8658,-0.6636,-0.308,0.0595,0.288,0.4738,0.6743],EAS:[504,-0.1171,0.4088,-0.9419,-0.7553,-0.6336,-0.4699,-0.1268,0.2106,0.4025,0.5803,0.9737],EUR:[503,-0.2782,0.5042,-1.3586,-1.0889,-0.9633,-0.7377,-0.2424,0.118,0.3282,0.5365,0.9297],SAS:[484,-0.3123,0.431,-1.2407,-0.9449,-0.8478,-0.7163,-0.3088,0.0433,0.2379,0.4143,0.6952]},
@@ -287,7 +341,7 @@ const MB = b => (b / 1e6).toFixed(1) + ' MB';
 const SIZE = { core:{PGS004254:946890,PGS003433:1341307,PGS000014:1103629,PGS005331:3241214},
   freq:{PGS004254:234133,PGS003433:340010,PGS000014:284160,PGS005331:868933},
   rest:{PGS004254:655799,PGS003433:440783,PGS000014:17836,PGS005331:276873},
-  forest:{ibd:118456,crc:656978,t2d:823260,obesity:1176487} };
+  forest:{ibd:118456,crc:656978,t2d:823260,obesity:1176487,cad:510000,hypertension:80000,schizophrenia:80000,cirrhosis:70000,adenoma:280000} };
 
 // ---- genome ----
 async function scoreGenome() {
@@ -356,12 +410,13 @@ async function demoGenome() {
 async function runMicrobiome() {
   if (!state.sample) return;
   models = models || await loadJSON('models.json');
-  const total = DIS.reduce((s, d) => s + SIZE.forest[d.id], 0); let got = 0;
-  if (DIS.some(d => !cache.has(d.id + '_forest.bin'))) $('mStatus').textContent = 'Downloading the four models (about ' + MB(total) + ', once)…';
-  const bufs = await Promise.all(DIS.map(d => loadBin(d.id + '_forest.bin', b => { got += b * 0.75; progress('m', Math.min(.99, got / total)); })));
+  const total = ALLM.reduce((s, id) => s + SIZE.forest[id], 0); let got = 0;
+  if (ALLM.some(id => !cache.has(id + '_forest.bin'))) $('mStatus').textContent = 'Downloading the nine models (about ' + MB(total) + ', once)…';
+  const bufs = await Promise.all(ALLM.map(id => loadBin(id + '_forest.bin', b => { got += b * 0.75; progress('m', Math.min(.99, got / total)); })));
   progress('m', 1);
   const out = {};
-  DIS.forEach((d, i) => {
+  ALLM.forEach((id, i) => {
+    const d = { id };
     const f = bufs[i]._f || (bufs[i]._f = G.unpackForest(bufs[i]));
     const spec = models[d.id];
     const known = G.knownShare(state.sample, spec);
@@ -372,6 +427,7 @@ async function runMicrobiome() {
   const s = state.sample;
   $('mStatus').innerHTML = '<b>' + s.length + '</b> species, Shannon diversity ' + G.shannon(s).toFixed(2) + '. Scored in this tab.';
   render();
+  explore.reset();
 }
 
 function useSample(rows, source, label) {
@@ -415,6 +471,7 @@ function renderSnap() {
 }
 function render() {
   renderSnap();
+  renderResearch();
   const any = state.gScores || state.mResults;
   $('resNote').innerHTML = !any ? 'Load a genome, a microbiome sample, or run the demo.' :
     [state.gSource === 'demo' ? 'Genome: <b>synthetic demo file</b>, random genotypes drawn from European allele frequencies. Not a real person.' : state.gScores ? 'Genome: your file, scored in this tab.' : '',
@@ -441,6 +498,21 @@ function render() {
   }).join('');
 }
 
+function renderResearch() {
+  const m = state.mResults;
+  $('res2').innerHTML = RES.map(r => {
+    const x = m && m[r.id];
+    let mic = '<div class="empty">No microbiome sample loaded.</div>';
+    if (x && x.known < KNOWN_MIN) mic = '<div class="empty">Not shown: only ' + Math.round(x.known * 100) + '% of this sample is in species the model knows (MetaPhlAn names).</div>';
+    else if (x) mic = '<div class="big">' + Math.round(x.pct) + '<small>%</small></div><div class="range">of training controls scored lower than this sample</div>' + strip(x.pct, null, null);
+    return '<article class="dz"><div class="name"><h3>' + esc(r.name) + '</h3><div class="flagtag">' + esc(r.flag) + '</div><p class="note">' + esc(r.caveat) + '</p></div>' +
+      '<div><div class="k">How much to trust it</div><div class="big">' + (r.held ? r.held.v.toFixed(2) : r.cv.toFixed(2)) + '</div><div class="range">' +
+      (r.held ? 'AUROC on a study the model never saw (' + r.held.lo.toFixed(2) + ' to ' + r.held.hi.toFixed(2) + '); ' + r.cv.toFixed(2) + ' when studies are pooled' : 'AUROC within its only study; no independent test exists') +
+      '</div><div class="flag">' + esc(r.data) + '. Genetic score not run here: ' + esc(r.pgs) + '.</div></div>' +
+      '<div><div class="k">Microbiome, compared with training controls</div>' + mic + '</div></article>';
+  }).join('');
+}
+
 function renderAccuracy() {
   const x = v => ((v - 0.5) / 0.5 * 100).toFixed(1) + '%';
   $('acc').innerHTML = '<div class="accrow"><div></div><div class="scale"><div></div><div><span>0.5</span><span>0.75</span><span>1.0</span></div><div></div></div></div>' + DIS.map(d =>
@@ -449,7 +521,13 @@ function renderAccuracy() {
     '<div class="bar"><span>Genetic score alone</span><div class="t"><div class="f" style="width:' + x(d.pgsAuc) + '"></div></div><span class="v">' + d.pgsAuc.toFixed(2) + '</span></div>' +
     '<div class="bar"><span>Both, best case*</span><div class="t"><div class="f" style="width:' + x(d.comb[1]) + ';opacity:.35"></div></div><span class="v">' + d.comb[1].toFixed(2) + '</span></div>' +
     '<div class="note">' + esc(d.mic.test) + ', ' + d.mic.lo.toFixed(2) + ' to ' + d.mic.hi.toFixed(2) + '.</div></div></div>'
-  ).join('') + '<p class="note">* Pooled studies with a simulated genetic score at the published accuracy, assuming genes and microbes are independent. A ceiling, not a measurement. Pooled microbiome alone: IBD 0.83, colorectal cancer 0.75, type 2 diabetes 0.75, obesity 0.72.</p>';
+  ).join('') + '<p class="note">* Pooled studies with a simulated genetic score at the published accuracy, assuming genes and microbes are independent. A ceiling, not a measurement. Pooled microbiome alone: IBD 0.83, colorectal cancer 0.75, type 2 diabetes 0.75, obesity 0.72.</p>' +
+    '<h3 style="margin-top:18px">Five more conditions, microbiome only</h3>' + RES.map(r =>
+    '<div class="accrow"><h3>' + esc(r.name) + '<div class="flagtag">' + esc(r.flag) + '</div></h3><div class="bars">' +
+    (r.held ? '<div class="bar"><span>Microbiome, new study</span><div class="t"><div class="f a" style="width:' + x(r.held.v) + '"></div><div class="ci" style="left:' + x(r.held.lo) + ';width:calc(' + x(r.held.hi) + ' - ' + x(Math.max(r.held.lo, 0.5)) + ')"></div></div><span class="v">' + r.held.v.toFixed(2) + '</span></div>'
+      : '<div class="bar"><span>Microbiome, new study</span><div class="t"></div><span class="v">none</span></div>') +
+    '<div class="bar"><span>Within one study</span><div class="t"><div class="f" style="width:' + x(r.cv) + ';opacity:.35"></div></div><span class="v">' + r.cv.toFixed(2) + '</span></div>' +
+    '</div></div>').join('');
 }
 
 function renderReal() {
@@ -457,7 +535,9 @@ function renderReal() {
     ['Reading your DNA file', 'Real', 'Port of the pipeline\'s 23andMe / AncestryDNA reader. Runs in this tab; .zip and .gz are opened here too.'],
     ['Genetic scores, all four', 'Real', 'Published PGS Catalog weights, subset to consumer-chip variants (see Method). Same raw score as the iOS app on a 23andMe v5 file.'],
     ['Percentiles and bands', 'Real, with guesses', '1000 Genomes reference by ancestry. Band from the pipeline\'s coverage test; the ±25 below 5% coverage and ±3 at full coverage are guesses.'],
-    ['Microbiome models, all four', 'Real', 'Random forests from the pipeline, matching the app\'s Core ML models to 4e-10.'],
+    ['Microbiome models, four main conditions', 'Real', 'Random forests from the pipeline, matching the app\'s Core ML models to 4e-10.'],
+    ['Microbiome models, five research conditions', 'Real, weak evidence', 'Refit with the pipeline\'s code on the same studies as its results table; browser matches scikit-learn to 1e-9. Flags shown beside each.'],
+    ['Model explorer', 'Real models, made-up changes', 'Sliders change one species in a public example sample and re-run the real forest. An exploration of the model, not advice.'],
     ['Accuracy numbers', 'Real', 'From the pipeline\'s held-out-study tests and published odds ratios.'],
     ['Demo genome', 'Synthetic', '143,678 random genotypes at 23andMe v5 positions, drawn from European frequencies. Not a person.'],
     ['Example microbiome samples', 'Real public data', 'Four people from open studies who were in the training data, so their results look better than a new person\'s would.'],
@@ -465,6 +545,72 @@ function renderReal() {
   ];
   $('realTbl').innerHTML = rows.map(r => '<tr><td>' + esc(r[0]) + '</td><td><b>' + esc(r[1]) + '</b></td><td>' + esc(r[2]) + '</td></tr>').join('');
 }
+
+const explore = (() => {
+  let base = null, baseScore = 0, spec = null, forest = null, id = 'crc', vals = {}, ready = false;
+  const sel = $('exD');
+  sel.innerHTML = DIS_NAMES().map(([k, n]) => '<option value="' + k + '">' + esc(n) + (RES.some(r => r.id === k) ? ' (research only)' : '') + '</option>').join('');
+  sel.value = id;
+  const toAb = v => (v <= 0 ? 0 : 10 ** (-4 + 3.5 * v / 100));
+  const toV = a => (a < 1e-4 ? 0 : Math.max(1, Math.min(100, Math.round((Math.log10(a) + 4) / 3.5 * 100))));
+  const fmt = a => (a === 0 ? 'absent' : a < 0.001 ? (a * 100).toFixed(3) + '%' : a < 0.01 ? (a * 100).toFixed(2) + '%' : (a * 100).toFixed(1) + '%');
+  const pretty = t => t.replace(/_/g, ' ');
+  async function pickBase() {
+    examples = examples || await loadJSON('examples.json');
+    const ownOk = state.sample && state.mSource === 'file' && G.knownShare(state.sample, spec) >= KNOWN_MIN;
+    if (ownOk) return { rows: state.sample, label: 'your sample' };
+    const e = examples.find(x => x.id === (id === 'ibd' ? 'nlibd-ctrl' : 'zeller-ctrl'));
+    const tot = e.rows.reduce((s, r) => s + r[1], 0);
+    return { rows: e.rows.map(r => ({ species: r[0], rel: r[1] / tot })), label: 'public example: ' + e.label.toLowerCase() };
+  }
+  function sample() {
+    const norm = s => s.replace(/_/g, ' ').toLowerCase().trim();
+    const over = new Map(Object.entries(vals).map(([t, v]) => [norm(t), toAb(v)]));
+    const rows = base.rows.filter(r => !over.has(norm(r.species))).map(r => ({ ...r }));
+    let fixed = 0; for (const a of over.values()) fixed += a;
+    const restTot = rows.reduce((s, r) => s + r.rel, 0);
+    const k = restTot > 0 ? Math.max(0, 1 - fixed) / restTot : 0;
+    for (const r of rows) r.rel *= k;
+    for (const [t, a] of over) if (a > 0) rows.push({ species: t, rel: a });
+    return rows;
+  }
+  function score() {
+    if (!ready) return;
+    const sc = G.predictForest(forest, G.featurize(sample(), spec));
+    const pct = G.quantilePct(sc, spec.controlScoreQuantiles), p0 = G.quantilePct(baseScore, spec.controlScoreQuantiles);
+    $('exPct').innerHTML = Math.round(pct) + '<small>%</small>';
+    const dd = Math.round(pct - p0);
+    $('exDelta').textContent = dd === 0 ? 'Same as the starting sample (' + Math.round(p0) + '%)' : (dd > 0 ? 'Up ' : 'Down ') + Math.abs(dd) + ' points from the starting sample (' + Math.round(p0) + '%)';
+    $('exStrip').innerHTML = strip(pct, null, null);
+  }
+  async function load() {
+    ready = false;
+    models = models || await loadJSON('models.json');
+    spec = models[id];
+    const buf = await loadBin(id + '_forest.bin');
+    forest = buf._f || (buf._f = G.unpackForest(buf));
+    base = await pickBase();
+    const b = new Map(base.rows.map(r => [r.species.replace(/_/g, ' ').toLowerCase().trim(), r.rel]));
+    vals = {};
+    for (const t of spec.explore) vals[t] = toV(b.get(t.replace(/_/g, ' ').toLowerCase().trim()) || 0);
+    baseScore = G.predictForest(forest, G.featurize(sample(), spec));
+    $('exBase').textContent = 'Starting from the ' + base.label + '. Names use ' + spec.taxonomy + '.';
+    $('exSliders').innerHTML = spec.explore.map((t, i) => '<div class="sl"><label for="exs' + i + '">' + esc(pretty(t)) + '</label><output id="exo' + i + '">' + fmt(toAb(vals[t])) + '</output>' +
+      '<input type="range" id="exs' + i + '" min="0" max="100" step="1" value="' + vals[t] + '" data-t="' + esc(t) + '" aria-label="Abundance of ' + esc(pretty(t)) + '"></div>').join('');
+    const r = RES.find(x => x.id === id);
+    $('exFlag').innerHTML = (r ? '<span class="flagtag">' + esc(r.flag) + '</span> ' : '') + 'A ranking against this model\'s training controls, not a probability and not advice.';
+    ready = true; score();
+  }
+  $('exSliders').addEventListener('input', e => {
+    const t = e.target.dataset.t; if (!t) return;
+    vals[t] = +e.target.value;
+    $('exo' + e.target.id.slice(3)).textContent = fmt(toAb(vals[t]));
+    score();
+  });
+  sel.addEventListener('change', () => { id = sel.value; load().catch(err => { $('exBase').textContent = err.message; }); });
+  $('exReset').addEventListener('click', () => load().catch(() => {}));
+  return { reset: () => load().catch(() => {}) };
+})();
 
 function fail(which, e) { progress(which, 1); $(which + 'Status').innerHTML = '<b>' + esc(e.message || e) + '</b>'; }
 
